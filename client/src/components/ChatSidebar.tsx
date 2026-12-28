@@ -4,6 +4,7 @@ import type { Chat } from '../api/chats.ts';
 import { groupChatsByDate } from '../utils/groupChatsByDate.ts';
 import { Icon } from './Icon.tsx';
 import { IconButton } from './IconButton.tsx';
+import { QuickSwitcher } from './QuickSwitcher.tsx';
 import { Skeleton } from './Skeleton.tsx';
 
 type Props = {
@@ -86,6 +87,7 @@ export function ChatSidebar({
           <Icon name="plus" />
           New chat
         </button>
+        <QuickSwitcher chats={chats} onNewChat={onNewChat} onCloseSidebar={onClose} />
         <label className="relative mt-4 block">
           <span className="sr-only">Search chats</span>
           <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
