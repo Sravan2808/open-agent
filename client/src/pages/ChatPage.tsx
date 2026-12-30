@@ -24,6 +24,7 @@ import { ChatSidebar } from '../components/ChatSidebar.tsx';
 import { ChatToolsMenu } from '../components/ChatToolsMenu.tsx';
 import { MessageInput } from '../components/MessageInput.tsx';
 import { MessageList } from '../components/MessageList.tsx';
+import { QuickSwitcher } from '../components/QuickSwitcher.tsx';
 import { SearchDialog } from '../components/SearchDialog.tsx';
 import { ResponseStylePicker } from '../components/ResponseStylePicker.tsx';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition.ts';
@@ -32,6 +33,7 @@ import { useShortcuts } from '../hooks/useShortcuts.ts';
 import useBackgroundDoneTitle from '../hooks/useBackgroundDoneTitle.ts';
 
 type ActiveTool = { name: string; status: 'started' | 'finished' };
+type ChatDialog = 'search' | 'switcher' | 'shortcuts';
 
 const SCROLL_UP_TOLERANCE = 4;
 const RESUME_AUTOSCROLL_THRESHOLD = 24;
@@ -82,10 +84,9 @@ export function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
   const [activeTools, setActiveTools] = useState<ActiveTool[]>([]);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [dialog, setDialog] = useState<ChatDialog | null>(null);
   const [newChatDisabledTools, setNewChatDisabledTools] = useState<string[]>([]);
   const [savingTools, setSavingTools] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [newChatStyle, setNewChatStyle] = useState<ResponseStyle>('default');
   // Styles that are still being saved, by chat id, so a slow save only holds up its own chat.
   const [pendingStyles, setPendingStyles] = useState<Partial<Record<string, ResponseStyle>>>({});
@@ -240,16 +241,22 @@ export function ChatPage() {
     navigate('/chats');
   }
 
-  useShortcuts({
-    onNewChat() {
-      newChat();
-      input.current?.focus();
-    },
-    onFocusInput: () => input.current?.focus(),
-    onOpenHelp: () => setShortcutsOpen(true),
+  function openDialog(next: ChatDialog) {
+    setDialog((current) => current ?? next);
+  }
+
+  useShortcuts(
+    {
+      onNewChat() {
+        newChat();
+        input.current?.focus();
+      },
+      onFocusInput: () => input.current?.focus(),
+      onOpenSwitcher: () => openDialog('switcher'),
+      onOpenHelp: () => openDialog('shortcuts'),
     },
     input,
-    !shortcutsOpen,
+    dialog === null,
   );
 
   function storeChatTools(chat: Chat) {
@@ -669,6 +676,7 @@ export function ChatPage() {
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
         onNewChat={newChat}
+        onOpenSwitcher={() => openDialog('switcher')}
         onRenameChat={handleRenameChat}
         onPinChat={handlePinChat}
         onSignOut={() => void logout()}
@@ -680,10 +688,10 @@ export function ChatPage() {
           title={title}
           sidebarCollapsed={sidebarCollapsed}
           onMenuClick={openSidebar}
-          onSearchClick={() => setSearchOpen(true)}
+          onSearchClick={() => openDialog('search')}
           messages={messages}
           busy={busy}
-          onShortcutsClick={() => setShortcutsOpen(true)}
+          onShortcutsClick={() => openDialog('shortcuts')}
         />
         <section
           ref={scrollContainerRef}
@@ -758,14 +766,22 @@ export function ChatPage() {
         </div>
       </main>
       <SearchDialog
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
+        open={dialog === 'search'}
+        onClose={() => setDialog(null)}
         onSelect={(result) => {
-          setSearchOpen(false);
+          setDialog(null);
           navigate(`/chats/${result.chatId}`);
         }}
       />
-      {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
+      {dialog === 'switcher' && (
+        <QuickSwitcher
+          chats={chats}
+          onNewChat={newChat}
+          onCloseSidebar={() => setSidebarOpen(false)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'shortcuts' && <ShortcutsDialog onClose={() => setDialog(null)} />}
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import type { Chat } from '../api/chats.ts';
 import { rankChats } from '../utils/rankChats.ts';
@@ -7,47 +6,12 @@ import { Icon } from './Icon.tsx';
 
 type Props = {
   chats: Chat[];
+  onClose: () => void;
   onNewChat: () => void;
   onCloseSidebar: () => void;
 };
 
-export function QuickSwitcher(props: Props) {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    function handleShortcut(event: globalThis.KeyboardEvent) {
-      if (event.altKey || event.shiftKey || event.isComposing) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setOpen(true);
-      }
-    }
-    window.addEventListener('keydown', handleShortcut);
-    return () => window.removeEventListener('keydown', handleShortcut);
-  }, []);
-
-  return (
-    <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-keyshortcuts="Control+k Meta+k"
-        onClick={() => setOpen(true)}
-        className="mt-3 flex min-h-10 items-center gap-2 rounded-full px-4 text-sm hover:bg-hover"
-      >
-        <Icon name="search" className="size-4" />
-        Quick switcher
-        <kbd aria-hidden="true" className="ml-auto rounded-md bg-surface px-2 py-1 font-sans text-xs text-muted">
-          {navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K'}
-        </kbd>
-      </button>
-      {/* Keep the dialog visible even when the sidebar is collapsed. */}
-      {open && createPortal(<SwitcherDialog {...props} onClose={() => setOpen(false)} />, document.body)}
-    </>
-  );
-}
-
-function SwitcherDialog({ chats, onNewChat, onCloseSidebar, onClose }: Props & { onClose: () => void }) {
+export function QuickSwitcher({ chats, onNewChat, onCloseSidebar, onClose }: Props) {
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);

@@ -144,6 +144,49 @@ describe('chat workspace', () => {
       expect(composer).toHaveFocus();
     });
 
+    it.each(['ctrlKey', 'metaKey'])('keeps message search active on %s+K', async (key) => {
+      const user = userEvent.setup();
+      renderChat('/chats');
+      const opener = screen.getByRole('button', { name: 'Search messages' });
+      await user.click(opener);
+      const search = screen.getByRole('searchbox', { name: 'Search messages' });
+      await user.keyboard('k');
+      expect(fireEvent.keyDown(search, { key: 'k', [key]: true })).toBe(false);
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Search messages');
+      expect(search).toHaveValue('k');
+      expect(search).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Esc' })).toHaveFocus();
+      await user.tab();
+      expect(search).toHaveFocus();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(opener).toHaveFocus();
+
+      fireEvent.keyDown(opener, { key: 'k', [key]: true });
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Quick switcher');
+      await user.keyboard('{Escape}');
+      expect(opener).toHaveFocus();
+    });
+
+    it('keeps the switcher active until dismissed, then allows message search', async () => {
+      const user = userEvent.setup();
+      renderChat('/chats');
+      const opener = screen.getByRole('button', { name: 'Quick switcher' });
+      const search = screen.getByRole('button', { name: 'Search messages' });
+      await user.click(opener);
+      // jsdom does not make the controls behind a modal inert.
+      fireEvent.click(search);
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Quick switcher');
+      expect(screen.getByRole('combobox', { name: 'Search chat titles' })).toHaveFocus();
+      await user.keyboard('{Escape}');
+      expect(opener).toHaveFocus();
+      await user.click(search);
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Search messages');
+      await user.keyboard('{Escape}');
+      expect(search).toHaveFocus();
+    });
+
     it('shows the eight most recently active chats regardless of sidebar pin order', async () => {
       const user = userEvent.setup();
       const recent = Array.from({ length: 8 }, (_, i) => ({
