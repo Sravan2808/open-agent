@@ -34,6 +34,13 @@ describe('MarkdownContent', () => {
     }
   });
 
+  it('only autolinks cited URLs in web search answers', () => {
+    const sources = [{ title: 'Docs', url: 'https://example.com/docs', snippet: 'Guide' }];
+    render(<MarkdownContent content="https://example.com/docs and https://example.com/other" sources={sources} />);
+    expect(screen.getByRole('link')).toHaveAttribute('href', sources[0].url);
+    expect(screen.getByText(/https:\/\/example.com\/other/)).toBeInTheDocument();
+  });
+
   it('keeps the language label out of copied highlighted code', async () => {
     const user = userEvent.setup();
     render(<MarkdownContent content={'~~~js\nconst n = 1;\n~~~'} />);

@@ -43,7 +43,7 @@ export function MarkdownCodeBlock({ children }: { children: ReactNode }) {
           <Icon name="download" />
         </IconButton>
       </div>
-      <pre ref={codeRef}>{children}</pre>
+      <pre ref={codeRef} dir="ltr">{children}</pre>
     </div>
   );
 }
