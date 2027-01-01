@@ -4,10 +4,8 @@ import { Icon } from './Icon.tsx';
 import { IconButton } from './IconButton.tsx';
 import { StatusChip, ToolBadge } from './ToolBadge.tsx';
 import { AvailableTools } from './AvailableTools.tsx';
-import ReactMarkdown from 'react-markdown';
-import rehypeHighlight from 'rehype-highlight';
 import { Skeleton } from './Skeleton.tsx';
-import { MarkdownCodeBlock } from './MarkdownCodeBlock.tsx';
+import { MarkdownContent } from './MarkdownContent.tsx';
 
 type ActiveTool = { name: string; status: 'started' | 'finished' };
 
@@ -148,19 +146,7 @@ function AssistantMessage({
           {thinking && <StatusChip active>Thinking…</StatusChip>}
         </div>
       )}
-      {message.content && (
-        <div className="markdown-content leading-8">
-          <ReactMarkdown
-            rehypePlugins={[rehypeHighlight]}
-            components={{
-              pre: ({ children }) => <MarkdownCodeBlock>{children}</MarkdownCodeBlock>,
-              img: () => null,
-            }}
-          >
-            {message.content}
-          </ReactMarkdown>
-        </div>
-      )}
+      {message.content && <MarkdownContent content={message.content} />}
 
       {!pending && message.content && (
         <div className="mt-2 flex flex-wrap items-center gap-3">
