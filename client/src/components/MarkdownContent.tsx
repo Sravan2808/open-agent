@@ -1,12 +1,28 @@
+import { Children, isValidElement, type ReactNode } from 'react';
+import { ChartBlock } from './ChartBlock.tsx';
 import ReactMarkdown from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import remarkGfm from 'remark-gfm';
 import type { WebSource } from '../api/chats.ts';
 import { MarkdownCodeBlock } from './MarkdownCodeBlock.tsx';
 
-type Props = { content: string; sources?: WebSource[] };
+function markdownText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(markdownText).join('');
+  if (isValidElement<{ children?: ReactNode }>(node)) return markdownText(node.props.children);
+  return '';
+}
 
-export function MarkdownContent({ content, sources }: Props) {
+function chartJson(children: ReactNode): string | null {
+  const [code] = Children.toArray(children);
+  if (!isValidElement<{ className?: string; children?: ReactNode }>(code)) return null;
+  if (!code.props.className?.split(/\s+/).includes('language-chart')) return null;
+  return markdownText(code.props.children);
+}
+
+type Props = { content: string; sources?: WebSource[]; streaming?: boolean };
+
+export function MarkdownContent({ content, sources, streaming = false }: Props) {
   const restrictLinks = sources?.some((source) => typeof source.snippet === 'string');
   return (
     <div className="markdown-content leading-8">
@@ -29,7 +45,10 @@ export function MarkdownContent({ content, sources }: Props) {
               </a>
             );
           },
-          pre: ({ children }) => <MarkdownCodeBlock>{children}</MarkdownCodeBlock>,
+          pre: ({ children }) => {
+            const json = chartJson(children);
+            return json === null ? <MarkdownCodeBlock>{children}</MarkdownCodeBlock> : <ChartBlock json={json} streaming={streaming} />;
+          },
           img: () => null,
         }}
       >

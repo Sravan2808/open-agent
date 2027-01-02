@@ -1,10 +1,11 @@
-import { useRef, useEffect, useId, memo, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import type { ActiveTool, Message } from '../api/chats.ts';
 import { Icon } from './Icon.tsx';
 import { IconButton } from './IconButton.tsx';
 import { StatusChip, ToolBadge, toolLabel } from './ToolBadge.tsx';
 import { AvailableTools } from './AvailableTools.tsx';
 import { endsWithYesNoQuestion } from '../utils/endsWithYesNoQuestion.ts';
+import { MessageFeedback } from './MessageFeedback.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { MarkdownContent } from './MarkdownContent.tsx';
 import { TranslateMenu } from './TranslateMenu.tsx';
@@ -310,7 +311,7 @@ const AssistantMessage = memo(function AssistantMessage({
           <StatusChip active>Thinking…</StatusChip>
         </div>
       )}
-      {message.content && <MarkdownContent content={message.content} sources={message.sources} />}
+      {message.content && <MarkdownContent content={message.content} sources={message.sources} streaming={busy && pending} />}
 
       {message.sources && message.sources.length > 0 && (
         <nav aria-label="Sources" className="mt-4">
@@ -349,6 +350,8 @@ const AssistantMessage = memo(function AssistantMessage({
               translations={message.translations}
             />
           )}
+          {/* Only a saved, complete answer can be rated; a stopped one was never stored. */}
+          {!message.stopped && isPersistedMessageId(message.id) && <MessageFeedback message={message} />}
           {!busy && !message.stopped && isPersistedMessageId(message.id) && (
             <IconButton
               label="Branch from this message"
