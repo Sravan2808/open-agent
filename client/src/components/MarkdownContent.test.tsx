@@ -41,6 +41,14 @@ describe('MarkdownContent', () => {
     expect(screen.getByText(/https:\/\/example.com\/other/)).toBeInTheDocument();
   });
 
+  it('preserves an open chart data table on rerender', async () => {
+    const content = '~~~chart\n' + JSON.stringify({ type: 'bar', title: 'Tea', labels: ['A'], series: [{ name: 'Count', values: [2] }] }) + '\n~~~';
+    const { rerender } = render(<MarkdownContent content={content} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show data' }));
+    rerender(<MarkdownContent content={content} sources={[]} />);
+    expect(screen.getByRole('button', { name: 'Hide data' })).toBeInTheDocument();
+  });
+
   it('keeps the language label out of copied highlighted code', async () => {
     const user = userEvent.setup();
     render(<MarkdownContent content={'~~~js\nconst n = 1;\n~~~'} />);

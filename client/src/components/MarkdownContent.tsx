@@ -20,6 +20,16 @@ function chartJson(children: ReactNode): string | null {
   return markdownText(code.props.children);
 }
 
+function StreamingCodeBlock({ children }: { children?: ReactNode }) {
+  const json = chartJson(children);
+  return json === null ? <MarkdownCodeBlock>{children}</MarkdownCodeBlock> : <ChartBlock json={json} streaming />;
+}
+
+function FinishedCodeBlock({ children }: { children?: ReactNode }) {
+  const json = chartJson(children);
+  return json === null ? <MarkdownCodeBlock>{children}</MarkdownCodeBlock> : <ChartBlock json={json} streaming={false} />;
+}
+
 type Props = { content: string; sources?: WebSource[]; streaming?: boolean };
 
 export function MarkdownContent({ content, sources, streaming = false }: Props) {
@@ -45,10 +55,7 @@ export function MarkdownContent({ content, sources, streaming = false }: Props) 
               </a>
             );
           },
-          pre: ({ children }) => {
-            const json = chartJson(children);
-            return json === null ? <MarkdownCodeBlock>{children}</MarkdownCodeBlock> : <ChartBlock json={json} streaming={streaming} />;
-          },
+          pre: streaming ? StreamingCodeBlock : FinishedCodeBlock,
           img: () => null,
         }}
       >
